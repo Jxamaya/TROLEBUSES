@@ -8,7 +8,8 @@ import {
   ChevronRight, ChevronLeft, Maximize2, Minimize2, BookOpen, Calculator,
   AlertTriangle, Info, Compass,
   TrendingDown, Award, Layers, ArrowRight, RotateCcw,
-  Users, Wrench, HelpCircle, ExternalLink
+  Users, Wrench, HelpCircle, ExternalLink,
+  Fuel, BatteryFull, Calendar, Cable, FlaskConical, Scale
 } from 'lucide-react';
 
 // ============================================================================
@@ -124,10 +125,139 @@ const SECTIONS = [
   { id: 'resultados', num: '07', title: 'Resultados Integrados', short: 'Resultados', note: 'Conecta Simpson (33.75 kWh) con el escenario de batería (82.32 kWh disponibles -> 48.57 kWh remanentes) y el análisis de sensibilidad de autonomía.' },
   { id: 'escenarios', num: '08', title: 'Análisis de Escenarios', short: 'Escenarios', note: 'Muestra cómo varía la masa total (hasta 18,225 kg con 70 pasajeros) y explica por qué no se inventan consumos sin perfiles calibrados.' },
   { id: 'propuesta', num: '09', title: 'Propuesta de Solución', short: 'Propuesta', note: 'Muestra el flujo de 7 etapas y la matriz de decisión (Casos A a E) para convertir resultados numéricos en criterios de mantenimiento preventivo.' },
-  { id: 'limitaciones', num: '10', title: 'Limitaciones', short: 'Limitaciones', note: 'Rigor científico: enumera las 8 brechas de datos actuales (sin telemetría BMS, sin SOH histórico por unidad) y qué se puede o no afirmar.' },
-  { id: 'conclusiones', num: '11', title: 'Conclusiones', short: 'Conclusiones', note: 'Cierra sintetizando cómo los métodos numéricos articulan una metodología reproducible para la gestión de flotas eléctricas.' },
-  { id: 'referencias', num: '12', title: 'Referencias', short: 'Referencias', note: 'Fuentes institucionales (STE, CONAGUA, SEDEMA, ONU) y bibliografía base (Chapra y Canale, 2007).' }
+  { id: 'alternativas', num: '10', title: 'Alternativas Evaluadas', short: 'Alternativas', note: 'Responde la pregunta obvia del público: ¿por qué no cambiar la química de la batería o hacer el trolebús híbrido? Ninguna alternativa elimina la degradación y todas necesitan datos del estado de la batería para decidirse bien; la propuesta es el paso previo que permite evaluarlas.' },
+  { id: 'limitaciones', num: '11', title: 'Limitaciones', short: 'Limitaciones', note: 'Rigor científico: enumera las 8 brechas de datos actuales (sin telemetría BMS, sin SOH histórico por unidad) y qué se puede o no afirmar.' },
+  { id: 'conclusiones', num: '12', title: 'Conclusiones', short: 'Conclusiones', note: 'Cierra sintetizando cómo los métodos numéricos articulan una metodología reproducible para la gestión de flotas eléctricas.' },
+  { id: 'referencias', num: '13', title: 'Referencias', short: 'Referencias', note: 'Fuentes institucionales (STE, CONAGUA, SEDEMA, ONU) y bibliografía base (Chapra y Canale, 2007).' }
 ];
+
+// Alternativas técnicas evaluadas frente a la propuesta de gestión numérica (Sección 10).
+// Análisis cualitativo: describe características generales de cada tecnología, no cifras medidas del STE.
+const ALTERNATIVAS = [
+  {
+    id: 'quimica',
+    icon: FlaskConical,
+    title: 'Cambiar la química de la batería',
+    sub: 'NMC, LTO o ion-sodio en lugar de LFP',
+    idea: 'Sustituir los paquetes de Litio-Hierro-Fosfato (LFP) por otra química con mayor densidad de energía (NMC), mayor vida en ciclos y carga ultrarrápida (LTO) o sin litio (ion-sodio).',
+    ventajas: [
+      'NMC almacena más energía por kilogramo: más autonomía con el mismo peso.',
+      'LTO tolera muchos más ciclos y cargas muy rápidas.',
+      'Ion-sodio reduce la dependencia del litio y se comporta bien con frío.'
+    ],
+    contras: [
+      'LFP ya es la química que suele preferirse en autobuses por su estabilidad térmica y larga vida útil; NMC es menos estable ante sobrecalentamiento y en uso urbano intenso tiende a degradarse más rápido.',
+      'LTO tiene baja densidad de energía y un costo por kWh mucho mayor: para la misma autonomía el paquete pesa y cuesta más.',
+      'Ion-sodio aún tiene poca experiencia en flotas pesadas de transporte público.',
+      'Cambiar paquetes que todavía funcionan implica una gran inversión, adaptar el BMS y el cargador, y volver a validar la unidad.',
+      'Cualquier química nueva también pierde capacidad con el tiempo: el problema de estimar el SOH y planear el reemplazo no desaparece.'
+    ],
+    relacion: 'Sin telemetría ni historial de SOH no se puede demostrar que la batería actual sea la causa del problema. Nuestra metodología genera justamente los datos (consumo real, tasa de degradación, fecha estimada de umbral) que harían falta para decidir si un cambio de química se justifica y cuándo.'
+  },
+  {
+    id: 'hibrido',
+    icon: Fuel,
+    title: 'Convertir el trolebús en híbrido',
+    sub: 'Motor de combustión + batería',
+    idea: 'Agregar un generador o motor de combustión (diésel o gas) que recargue la batería o mueva la unidad en los tramos sin catenaria.',
+    ventajas: [
+      'Mayor autonomía fuera de la catenaria, sin depender solo de la batería.',
+      'Respaldo ante cortes de energía o desvíos largos.'
+    ],
+    contras: [
+      'Reintroduce emisiones locales y ruido en un sistema que hoy no emite gases en la calle, en contra de los ODS 7.3 y 11.2 con los que se vincula el proyecto.',
+      'Agrega motor, tanque, escape y combustible: más piezas que mantener y un nuevo costo de operación.',
+      'Aumenta la masa del vehículo (Ec. 2) y con ello la energía necesaria por kilómetro.',
+      'El trolebús circula conectado a la catenaria la mayor parte del tiempo; los tramos autónomos son cortos, así que una batería bien gestionada suele bastar.',
+      'Un híbrido también lleva batería y esa batería también se degrada.'
+    ],
+    relacion: 'La propuesta ataca la causa real de la incertidumbre (no conocer el estado de la batería) sin modificar la unidad ni sumar emisiones. Si los datos mostraran que la batería no alcanza para un tramo, la primera respuesta sería reasignar la unidad o planear el reemplazo, no volver a la combustión.'
+  },
+  {
+    id: 'capacidad',
+    icon: BatteryFull,
+    title: 'Instalar una batería más grande',
+    sub: 'Sobredimensionar la energía nominal',
+    idea: 'Aumentar la energía nominal del paquete (más módulos) para tener más margen de autonomía.',
+    ventajas: [
+      'Más energía disponible desde el primer día.',
+      'Mayor margen ante contingencias sin catenaria.'
+    ],
+    contras: [
+      'Más módulos significan más peso, más costo y más espacio ocupado en la unidad.',
+      'El peso extra aumenta el consumo por kilómetro, lo que reduce parte del beneficio.',
+      'La batería grande se degrada igual: con el tiempo el problema regresa.',
+      'Sin telemetría no se conoce el consumo real del tramo autónomo, así que no se sabe cuánta capacidad hace falta: se corre el riesgo de pagar de más.'
+    ],
+    relacion: 'La Ec. (27) muestra que la energía disponible depende del SOH y del SOC, no solo de la energía nominal. Gestionar bien esas dos variables con nuestra metodología puede dar el margen necesario sin comprar capacidad extra.'
+  },
+  {
+    id: 'calendario',
+    icon: Calendar,
+    title: 'Reemplazar por calendario fijo',
+    sub: 'Cambiar todas las baterías cada N años',
+    idea: 'Fijar un periodo de reemplazo igual para toda la flota, sin medir el estado de cada paquete.',
+    ventajas: [
+      'Muy simple de administrar y de presupuestar.',
+      'No requiere sensores ni análisis adicional.'
+    ],
+    contras: [
+      'Ignora que cada batería se degrada a distinto ritmo según su uso, la ruta y la temperatura.',
+      'Algunas baterías se cambian antes de tiempo (se desperdicia vida útil y dinero).',
+      'Otras se cambian demasiado tarde (riesgo de quedarse sin autonomía en servicio).',
+      'No detecta un deterioro acelerado hasta que aparece la falla.'
+    ],
+    relacion: 'Es exactamente lo que la propuesta mejora: las diferencias finitas detectan deterioro acelerado, la regresión estima la tendencia de cada paquete y Newton-Raphson estima cuándo cruzará el umbral, para reemplazar según el estado real (Casos C y D de la matriz de decisión).'
+  },
+  {
+    id: 'catenaria',
+    icon: Cable,
+    title: 'Extender la catenaria',
+    sub: 'Eliminar los tramos autónomos',
+    idea: 'Construir línea aérea adicional para que la unidad nunca dependa de la batería en su recorrido.',
+    ventajas: [
+      'Elimina la descarga de la batería en esos tramos.',
+      'Aprovecha la tecnología que el STE ya opera.'
+    ],
+    contras: [
+      'Requiere obra civil, postes, subestaciones y permisos: es la opción más costosa y lenta.',
+      'Tiene impacto urbano y visual, y no siempre es posible en todas las calles.',
+      'La batería sigue siendo necesaria para cortes de energía, desvíos y maniobras, así que su gestión sigue haciendo falta.'
+    ],
+    relacion: 'Puede ser una decisión de largo plazo, pero no resuelve la gestión de la batería que ya existe. La propuesta se aplica desde ahora, con la infraestructura actual.'
+  }
+];
+
+// Matriz comparativa cualitativa. nivel: 'bueno' | 'medio' | 'malo' (solo para el color)
+const MATRIZ_ALTERNATIVAS = {
+  columnas: ['Propuesta (gestión numérica)', 'Cambiar química', 'Híbrido', 'Batería más grande', 'Calendario fijo', 'Extender catenaria'],
+  filas: [
+    {
+      criterio: 'Inversión inicial',
+      valores: [['Baja–media', 'bueno'], ['Alta', 'malo'], ['Alta', 'malo'], ['Alta', 'malo'], ['Media', 'medio'], ['Muy alta', 'malo']]
+    },
+    {
+      criterio: 'Emisiones locales',
+      valores: [['Ninguna', 'bueno'], ['Ninguna', 'bueno'], ['Sí (combustión)', 'malo'], ['Ninguna', 'bueno'], ['Ninguna', 'bueno'], ['Ninguna', 'bueno']]
+    },
+    {
+      criterio: 'Tiempo para implementarla',
+      valores: [['Corto', 'bueno'], ['Largo', 'malo'], ['Largo', 'malo'], ['Medio', 'medio'], ['Inmediato', 'bueno'], ['Muy largo', 'malo']]
+    },
+    {
+      criterio: '¿Evita que la batería se degrade?',
+      valores: [['No, pero la mide', 'medio'], ['No', 'malo'], ['No', 'malo'], ['No', 'malo'], ['No', 'malo'], ['Reduce su uso', 'medio']]
+    },
+    {
+      criterio: '¿Genera datos del estado de cada batería?',
+      valores: [['Sí', 'bueno'], ['No', 'malo'], ['No', 'malo'], ['No', 'malo'], ['No', 'malo'], ['No', 'malo']]
+    },
+    {
+      criterio: 'Usa la flota e infraestructura actual',
+      valores: [['Sí', 'bueno'], ['Parcial', 'medio'], ['No', 'malo'], ['Parcial', 'medio'], ['Sí', 'bueno'], ['Parcial', 'medio']]
+    }
+  ]
+};
 
 // ============================================================================
 // FUNCIONES MATEMÁTICAS EXACTAS Y REPRODUCIBLES
@@ -322,28 +452,110 @@ const DataBadge = ({ type }) => {
   );
 };
 
-// Bloque de ecuación matemática formateada
-const EquationBox = ({ formula, number, label, variables }) => {
+// ----------------------------------------------------------------------------
+// Mini-renderizador de notación matemática (sin dependencias externas)
+//   x_{i}  → subíndice      x^{2} → superíndice
+//   \frac{num}{den}          → fracción apilada
+//   \op{∑}{abajo}{arriba}    → operador grande con límites (∑, ∫)
+// ----------------------------------------------------------------------------
+const readGroup = (str, i) => {
+  // str[i] debe ser '{'; devuelve [contenido, índice siguiente]
+  let depth = 0;
+  for (let j = i; j < str.length; j++) {
+    if (str[j] === '{') depth++;
+    else if (str[j] === '}') {
+      depth--;
+      if (depth === 0) return [str.slice(i + 1, j), j + 1];
+    }
+  }
+  return [str.slice(i + 1), str.length];
+};
+
+const parseMath = (str, keyPrefix = 'm') => {
+  const out = [];
+  let buf = '';
+  let k = 0;
+  const flush = () => {
+    if (buf) out.push(buf);
+    buf = '';
+  };
+  let i = 0;
+  while (i < str.length) {
+    const ch = str[i];
+    if ((ch === '_' || ch === '^') && str[i + 1] === '{') {
+      flush();
+      const [g, next] = readGroup(str, i + 1);
+      const Tag = ch === '_' ? 'sub' : 'sup';
+      out.push(
+        <Tag key={`${keyPrefix}-${k++}`} className="text-[0.68em] not-italic">
+          {parseMath(g, `${keyPrefix}-${k}`)}
+        </Tag>
+      );
+      i = next;
+    } else if (str.startsWith('\\frac{', i)) {
+      flush();
+      const [num, n1] = readGroup(str, i + 5);
+      const [den, n2] = readGroup(str, n1);
+      out.push(
+        <span key={`${keyPrefix}-${k++}`} className="inline-flex flex-col items-center align-middle mx-1 text-[0.92em] leading-tight">
+          <span className="px-1 pb-0.5">{parseMath(num, `${keyPrefix}-n${k}`)}</span>
+          <span className="px-1 pt-0.5 border-t border-current w-full text-center">{parseMath(den, `${keyPrefix}-d${k}`)}</span>
+        </span>
+      );
+      i = n2;
+    } else if (str.startsWith('\\op{', i)) {
+      flush();
+      const [sym, n1] = readGroup(str, i + 3);
+      const [lo, n2] = readGroup(str, n1);
+      const [hi, n3] = readGroup(str, n2);
+      out.push(
+        <span key={`${keyPrefix}-${k++}`} className="inline-flex flex-col items-center align-middle mx-1 leading-none">
+          <span className="text-[0.55em] h-[1.1em]">{parseMath(hi, `${keyPrefix}-h${k}`)}</span>
+          <span className="text-[1.45em] leading-none">{sym}</span>
+          <span className="text-[0.55em] h-[1.1em]">{parseMath(lo, `${keyPrefix}-l${k}`)}</span>
+        </span>
+      );
+      i = n3;
+    } else {
+      buf += ch;
+      i++;
+    }
+  }
+  flush();
+  return out;
+};
+
+const MATH_FONT = { fontFamily: "'STIX Two Math', 'STIX Two Text', 'Cambria Math', 'Latin Modern Math', 'Times New Roman', serif" };
+
+const MathText = ({ children, className = '' }) => (
+  <span className={className} style={MATH_FONT}>
+    {parseMath(String(children))}
+  </span>
+);
+
+// Bloque de ecuaciones: cada elemento de `lines` es { tex, note? } y se muestra en su propio renglón
+const EquationBox = ({ lines, number, label, variables }) => {
   const [open, setOpen] = useState(false);
+  const showLetters = lines.length > 1;
   return (
-    <div className="my-4 bg-slate-900 text-slate-50 rounded-xl border border-slate-700 overflow-hidden shadow-sm">
-      <div className="px-4 py-3 flex items-center justify-between gap-4">
-        <div className="flex-1 overflow-x-auto">
-          {label && <div className="text-xs uppercase tracking-wider text-teal-400 font-semibold mb-1">{label}</div>}
-          <div className="font-mono text-base sm:text-lg text-white tracking-wide whitespace-nowrap">
-            {formula}
+    <div className="my-5 rounded-2xl border border-slate-700 bg-gradient-to-br from-slate-900 to-slate-800 text-slate-50 overflow-hidden shadow-md">
+      <div className="px-4 sm:px-5 pt-3.5 pb-2.5 flex flex-wrap items-start justify-between gap-2 border-b border-slate-700/70">
+        {label && (
+          <div className="text-[11px] sm:text-xs uppercase tracking-wider text-teal-300 font-semibold leading-snug max-w-xl">
+            {label}
           </div>
-        </div>
-        <div className="flex items-center gap-3 shrink-0">
+        )}
+        <div className="flex items-center gap-2 shrink-0 ml-auto">
           {number && (
-            <span className="text-xs font-mono bg-slate-800 text-slate-300 px-2 py-1 rounded border border-slate-700">
+            <span className="text-[11px] font-mono bg-slate-950/60 text-slate-300 px-2 py-0.5 rounded-md border border-slate-700">
               Ec. ({number})
             </span>
           )}
           {variables && (
             <button
               onClick={() => setOpen(!open)}
-              className="text-xs bg-teal-600/20 hover:bg-teal-600/30 text-teal-300 border border-teal-500/40 px-2.5 py-1 rounded-lg transition flex items-center gap-1"
+              className="text-[11px] bg-teal-500/15 hover:bg-teal-500/25 text-teal-200 border border-teal-400/40 px-2.5 py-0.5 rounded-md transition flex items-center gap-1"
+              aria-expanded={open}
             >
               <Info className="w-3.5 h-3.5" />
               {open ? 'Ocultar variables' : 'Ver variables'}
@@ -351,11 +563,48 @@ const EquationBox = ({ formula, number, label, variables }) => {
           )}
         </div>
       </div>
+
+      <div className="divide-y divide-slate-700/50">
+        {lines.map((ln, idx) => (
+          <div key={idx} className="px-4 sm:px-5 py-3 flex items-center gap-3">
+            {showLetters && (
+              <span className="shrink-0 w-6 h-6 rounded-full bg-slate-950/70 border border-slate-600 text-[11px] font-mono text-teal-300 flex items-center justify-center">
+                {String.fromCharCode(97 + idx)}
+              </span>
+            )}
+            <div className="flex-1 min-w-0 overflow-x-auto">
+              <div className="w-max mx-auto sm:mx-0 py-1">
+                <MathText className="text-lg sm:text-[1.35rem] text-white whitespace-nowrap">{ln.tex}</MathText>
+              </div>
+            </div>
+            {ln.note && (
+              <span className="hidden md:inline shrink-0 text-xs text-slate-400 italic max-w-[12rem] text-right">
+                <MathText>{ln.note}</MathText>
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+
+      {lines.some((l) => l.note) && (
+        <div className="md:hidden px-4 pb-3 text-[11px] text-slate-400 space-y-0.5">
+          {lines.map((ln, idx) =>
+            ln.note ? (
+              <div key={idx}>
+                {showLetters ? `(${String.fromCharCode(97 + idx)}) ` : ''}
+                <MathText>{ln.note}</MathText>
+              </div>
+            ) : null
+          )}
+        </div>
+      )}
+
       {open && variables && (
-        <div className="bg-slate-800/80 px-4 py-3 border-t border-slate-700 text-xs sm:text-sm text-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <div className="bg-slate-950/40 px-4 sm:px-5 py-3 border-t border-slate-700 text-xs sm:text-sm text-slate-300 grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-2">
           {variables.map((v, idx) => (
-            <div key={idx} className="flex items-start gap-2">
-              <span className="font-mono text-teal-400 font-bold shrink-0">{v.sym}:</span>
+            <div key={idx} className="flex items-baseline gap-2">
+              <MathText className="text-teal-300 font-semibold shrink-0 text-base">{v.sym}</MathText>
+              <span className="text-slate-500">—</span>
               <span>{v.desc}</span>
             </div>
           ))}
@@ -538,6 +787,9 @@ export default function App() {
 
   // Estados interactivos para Sección 9 (Propuesta de solución)
   const [selectedPipelineStep, setSelectedPipelineStep] = useState(0);
+
+  // Estado interactivo para Sección 10 (Alternativas)
+  const [selectedAlt, setSelectedAlt] = useState('quimica');
 
   // Navegación con teclado (Flechas izquierda y derecha)
   useEffect(() => {
@@ -867,7 +1119,8 @@ export default function App() {
                     { label: '4. Métodos Numéricos', id: 'metodos' },
                     { label: '5. Resultados', id: 'resultados' },
                     { label: '6. Interpretación', id: 'escenarios' },
-                    { label: '7. Propuesta de Solución', id: 'propuesta' }
+                    { label: '7. Propuesta de Solución', id: 'propuesta' },
+                    { label: '8. Alternativas', id: 'alternativas' }
                   ].map((step, i, arr) => (
                     <React.Fragment key={step.id}>
                       <button
@@ -1443,36 +1696,43 @@ export default function App() {
 
                 <EquationBox
                   label="Balance General de Potencia"
-                  formula="Pc(t) + Pb(t) = Ptrac(t) + Paux(t) + Ploss(t)"
+                  lines={[{ tex: 'P_{c}(t) + P_{b}(t) = P_{trac}(t) + P_{aux}(t) + P_{loss}(t)' }]}
                   number="3"
                   variables={[
-                    { sym: 'Pc(t)', desc: 'Potencia eléctrica suministrada por la catenaria (kW).' },
-                    { sym: 'Pb(t)', desc: 'Potencia en terminales de batería: >0 descarga, <0 carga (kW).' },
-                    { sym: 'Ptrac(t)', desc: 'Potencia neta de tracción: >0 consumo, <0 frenado (kW).' },
-                    { sym: 'Paux(t)', desc: 'Potencia de sistemas auxiliares (climatización, iluminación, control).' },
-                    { sym: 'Ploss(t)', desc: 'Pérdidas eléctricas y mecánicas agregadas del sistema.' }
+                    { sym: 'P_{c}(t)', desc: 'Potencia eléctrica suministrada por la catenaria (kW).' },
+                    { sym: 'P_{b}(t)', desc: 'Potencia en terminales de batería: >0 descarga, <0 carga (kW).' },
+                    { sym: 'P_{trac}(t)', desc: 'Potencia neta de tracción: >0 consumo, <0 frenado (kW).' },
+                    { sym: 'P_{aux}(t)', desc: 'Potencia de sistemas auxiliares (climatización, iluminación, control).' },
+                    { sym: 'P_{loss}(t)', desc: 'Pérdidas eléctricas y mecánicas agregadas del sistema.' }
                   ]}
                 />
 
                 <EquationBox
                   label="Integrales de Energía Descargada, Entrante y Neta Extraída"
-                  formula="Eb,desc = ∫ max(Pb(t), 0) dt   |   Eb,carga = ∫ max(-Pb(t), 0) dt   |   Eb,neta,ext = Eb,desc - Eb,carga"
+                  lines={[
+                    { tex: 'E_{b,desc} = \\op{∫}{t_{0}}{t_{f}} max(P_{b}(t), 0) dt', note: 'Energía descargada' },
+                    { tex: 'E_{b,carga} = \\op{∫}{t_{0}}{t_{f}} max(−P_{b}(t), 0) dt', note: 'Energía que entra al paquete' },
+                    { tex: 'E_{b,neta,ext} = E_{b,desc} − E_{b,carga}', note: 'Cambio neto extraído' }
+                  ]}
                   number="4–6"
                   variables={[
-                    { sym: 'Eb,desc', desc: 'Energía bruta extraída de la batería durante descarga (kWh).' },
-                    { sym: 'Eb,carga', desc: 'Energía total que entra al paquete (kWh).' },
-                    { sym: 'Eb,neta,ext', desc: 'Cambio neto extraído de la batería; ΔUb ≈ -Eb,neta,ext.' }
+                    { sym: 'E_{b,desc}', desc: 'Energía bruta extraída de la batería durante descarga (kWh).' },
+                    { sym: 'E_{b,carga}', desc: 'Energía total que entra al paquete (kWh).' },
+                    { sym: 'E_{b,neta,ext}', desc: 'Cambio neto extraído de la batería; ΔU_b ≈ −E_b,neta,ext.' }
                   ]}
                 />
 
                 <EquationBox
                   label="Estado de Salud (SOH) y Ciclos Equivalentes Completos (NEFC)"
-                  formula="SOH [%] = 100 · (Qmax / Qnom)      |      NEFC(t) = (∑ Eb,desc,j) / Enom"
+                  lines={[
+                    { tex: 'SOH [%] = 100 · \\frac{Q_{max}}{Q_{nom}}' },
+                    { tex: 'N_{EFC}(t) = \\frac{\\op{∑}{j}{} E_{b,desc,j}}{E_{nom}}' }
+                  ]}
                   number="8–9"
                   variables={[
-                    { sym: 'Qmax', desc: 'Capacidad máxima medida actual bajo protocolo repetible (Ah).' },
-                    { sym: 'Qnom', desc: 'Capacidad nominal de referencia del fabricante (Ah).' },
-                    { sym: 'NEFC(t)', desc: 'Número acumulado de ciclos equivalentes completos de descarga.' }
+                    { sym: 'Q_{max}', desc: 'Capacidad máxima medida actual bajo protocolo repetible (Ah).' },
+                    { sym: 'Q_{nom}', desc: 'Capacidad nominal de referencia del fabricante (Ah).' },
+                    { sym: 'N_{EFC}(t)', desc: 'Número acumulado de ciclos equivalentes completos de descarga.' }
                   ]}
                 />
               </div>
@@ -1505,23 +1765,29 @@ export default function App() {
 
                 <EquationBox
                   label="Fuerza Longitudinal y Potencia en Ruedas"
-                  formula="F(t) = m(t)a(t) + m(t)g·Crr·cosθ(t) + m(t)g·sinθ(t) + ½·ρ·Cd·A·v(t)²    |    Pruedas(t) = F(t)v(t)/1000"
+                  lines={[
+                    { tex: 'F(t) = m(t) a(t) + m(t) g C_{rr} cos θ(t) + m(t) g sin θ(t) + \\frac{1}{2} ρ C_{d} A v(t)^{2}', note: 'Fuerza longitudinal [N]' },
+                    { tex: 'P_{ruedas}(t) = \\frac{F(t) v(t)}{1000}', note: 'Potencia en ruedas [kW]' }
+                  ]}
                   number="10"
                   variables={[
-                    { sym: 'm(t)', desc: 'Masa total = m₀ (12.9 t) + mop + Nj·mp (kg).' },
+                    { sym: 'm(t)', desc: 'Masa total = m₀ (12.9 t) + m_op + N·m_p (kg).' },
                     { sym: 'a(t), v(t)', desc: 'Aceleración (m/s²) y velocidad longitudinal (m/s).' },
-                    { sym: 'Crr, θ(t)', desc: 'Coeficiente de resistencia a la rodadura y ángulo de pendiente.' },
-                    { sym: 'ρ, Cd, A', desc: 'Densidad del aire, coeficiente aerodinámico y área frontal (m²).' }
+                    { sym: 'C_{rr}, θ(t)', desc: 'Coeficiente de resistencia a la rodadura y ángulo de pendiente.' },
+                    { sym: 'ρ, C_{d}, A', desc: 'Densidad del aire, coeficiente aerodinámico y área frontal (m²).' }
                   ]}
                 />
 
                 <EquationBox
                   label="Potencia en Batería (Segmento Autónomo Pc = 0) y Carga Auxiliar"
-                  formula="Pb(t) = Pruedas(t)/ηt + Paux(t)  [si Pruedas ≥ 0]   |   Pb(t) = ηr·Pruedas(t) + Paux(t)  [si Pruedas < 0]"
+                  lines={[
+                    { tex: 'P_{b}(t) = \\frac{P_{ruedas}(t)}{η_{t}} + P_{aux}(t)', note: 'si P_{ruedas} ≥ 0 (tracción)' },
+                    { tex: 'P_{b}(t) = η_{r} P_{ruedas}(t) + P_{aux}(t)', note: 'si P_{ruedas} < 0 (frenado)' }
+                  ]}
                   number="11–12"
                   variables={[
-                    { sym: 'ηt, ηr', desc: 'Eficiencia de tracción y eficiencia regenerativa (0 < η < 1).' },
-                    { sym: 'Paux(t)', desc: 'Pbase + αh·max(Th - Tamb, 0) + αc·max(Tamb - Tc, 0).' }
+                    { sym: 'η_{t}, η_{r}', desc: 'Eficiencia de tracción y eficiencia regenerativa (0 < η < 1).' },
+                    { sym: 'P_{aux}(t)', desc: 'P_base + α_h·max(T_h − T_amb, 0) + α_c·max(T_amb − T_c, 0).' }
                   ]}
                 />
 
@@ -1596,7 +1862,12 @@ export default function App() {
                     </p>
                     <EquationBox
                       label="Polinomios por Tramos con Variable Normalizada z = (t - tᵢ) / 15"
-                      formula="S₀(t)=20+30z-10z³ | S₁(t)=40-30z²+20z³ | S₂(t)=30+30z²-20z³ | S₃(t)=40-30z²+10z³"
+                      lines={[
+                        { tex: 'S_{0}(t) = 20 + 30z − 10z^{3}', note: '0 ≤ t ≤ 15 min' },
+                        { tex: 'S_{1}(t) = 40 − 30z^{2} + 20z^{3}', note: '15 ≤ t ≤ 30 min' },
+                        { tex: 'S_{2}(t) = 30 + 30z^{2} − 20z^{3}', note: '30 ≤ t ≤ 45 min' },
+                        { tex: 'S_{3}(t) = 40 − 30z^{2} + 10z^{3}', note: '45 ≤ t ≤ 60 min' }
+                      ]}
                       number="15–16"
                     />
                   </div>
@@ -1719,11 +1990,14 @@ export default function App() {
 
                   <EquationBox
                     label="Modelo Exponencial Decreciente con Asíntota Fija (H₀ = 100%, Hmin = 70%)"
-                    formula="Ĥ(x) = 70 + 30 · e^(-k·x)      |      J(k) = ∑ [Hi - (70 + 30 · e^(-k·xi))]²"
+                    lines={[
+                      { tex: 'Ĥ(x) = 70 + 30 e^{−kx}', note: 'Modelo de degradación' },
+                      { tex: 'J(k) = \\op{∑}{i=0}{4} [ H_{i} − (70 + 30 e^{−k x_{i}}) ]^{2}', note: 'Función objetivo a minimizar' }
+                    ]}
                     number="17–19"
                     variables={[
                       { sym: 'x', desc: 'Tiempo de servicio en años (o ciclos equivalentes NEFC).' },
-                      { sym: 'H₀, Hmin', desc: 'SOH inicial (100%) y asíntota inferior fijada (70%).' },
+                      { sym: 'H_{0}, H_{min}', desc: 'SOH inicial (100%) y asíntota inferior fijada (70%).' },
                       { sym: 'k', desc: 'Tasa de degradación estimada por minimización escalar acotada (año⁻¹).' }
                     ]}
                   />
@@ -1888,7 +2162,9 @@ export default function App() {
 
                   <EquationBox
                     label="Regla Compuesta de Simpson 1/3 (n par, paso h en horas)"
-                    formula="E = ∫ Pb(t) dt ≈ (h / 3) · [ P₀ + Pn + 4·∑(i impar) Pi + 2·∑(i par) Pi ]"
+                    lines={[
+                      { tex: 'E = \\op{∫}{0}{1 h} P_{b}(t) dt ≈ \\frac{h}{3} [ P_{0} + P_{n} + 4 \\op{∑}{i impar}{} P_{i} + 2 \\op{∑}{i par}{} P_{i} ]' }
+                    ]}
                     number="20–22"
                     variables={[
                       { sym: 'h', desc: 'Paso temporal en horas. Para n = 8 (cada 7.5 min), h = 7.5 / 60 = 0.125 h.' },
@@ -1978,7 +2254,12 @@ export default function App() {
 
                   <EquationBox
                     label="Diferencias Finitas Progresiva, Centrada y Regresiva (h = 1 año)"
-                    formula="H'(x₀) ≈ (H₁ - H₀)/h   |   H'(xᵢ) ≈ (Hᵢ₊₁ - Hᵢ₋₁)/(2h)   |   H'(xₙ) ≈ (Hₙ - Hₙ₋₁)/h"
+                    lines={[
+                      { tex: 'H′(x_{0}) ≈ \\frac{H_{1} − H_{0}}{h}', note: 'Progresiva (extremo inicial)' },
+                      { tex: 'H′(x_{i}) ≈ \\frac{H_{i+1} − H_{i−1}}{2h}', note: 'Centrada (puntos interiores)' },
+                      { tex: 'H′(x_{n}) ≈ \\frac{H_{n} − H_{n−1}}{h}', note: 'Regresiva (extremo final)' },
+                      { tex: 'H″(x_{i}) ≈ \\frac{H_{i+1} − 2H_{i} + H_{i−1}}{h^{2}}', note: 'Segunda derivada centrada' }
+                    ]}
                     number="23–24"
                   />
 
@@ -2064,7 +2345,11 @@ export default function App() {
 
                   <EquationBox
                     label="Fórmula Iterativa de Newton-Raphson y Derivada Analítica"
-                    formula="f(x) = 70 + 30·e^(-k·x) - Hlim = 0   |   f'(x) = -30·k·e^(-k·x)   |   xⱼ₊₁ = xⱼ - f(xⱼ)/f'(xⱼ)"
+                    lines={[
+                      { tex: 'f(x) = 70 + 30 e^{−kx} − H_{lim} = 0', note: 'Ecuación a resolver' },
+                      { tex: 'f′(x) = −30 k e^{−kx}', note: 'Derivada analítica' },
+                      { tex: 'x_{j+1} = x_{j} − \\frac{f(x_{j})}{f′(x_{j})}', note: 'Iteración de Newton-Raphson' }
+                    ]}
                     number="25–26"
                   />
 
@@ -2211,13 +2496,16 @@ export default function App() {
 
                 <EquationBox
                   label="Aproximación Simplificada de Energía Utilizable y Autonomía Restante"
-                  formula="Edisp ≈ Enom · (SOH / 100) · max(0, (SOC - SOCmin) / 100)      |      Arestante ≈ Edisp / eb"
+                  lines={[
+                    { tex: 'E_{disp} ≈ E_{nom} · \\frac{SOH}{100} · max(0, \\frac{SOC − SOC_{min}}{100})', note: 'Energía utilizable [kWh]' },
+                    { tex: 'A_{restante} ≈ \\frac{E_{disp}}{e_{b}}', note: 'Autonomía restante [km]' }
+                  ]}
                   number="27–28"
                   variables={[
-                    { sym: 'Enom', desc: 'Energía nominal del paquete (147 kWh de referencia).' },
+                    { sym: 'E_{nom}', desc: 'Energía nominal del paquete (147 kWh de referencia).' },
                     { sym: 'SOH, SOC', desc: 'Estado de salud (%) y estado de carga actual (%).' },
-                    { sym: 'SOCmin', desc: 'Reserva mínima protegida definida por operador/fabricante (%).' },
-                    { sym: 'eb', desc: 'Consumo específico de batería en segmento autónomo (kWh/km).' }
+                    { sym: 'SOC_{min}', desc: 'Reserva mínima protegida definida por operador/fabricante (%).' },
+                    { sym: 'e_{b}', desc: 'Consumo específico de batería en segmento autónomo (kWh/km).' }
                   ]}
                 />
 
@@ -2545,12 +2833,179 @@ export default function App() {
           )}
 
           {/* ================================================================
-              SECCIÓN 10: LIMITACIONES E INFORMACIÓN PENDIENTE
+              SECCIÓN 10: ALTERNATIVAS EVALUADAS
+          ================================================================ */}
+          {activeSection === 'alternativas' && (
+            <div className="space-y-6">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <span className="text-xs font-bold uppercase tracking-wider text-teal-600">Sección 10</span>
+                  <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Alternativas Evaluadas</h2>
+                </div>
+                <DataBadge type="complementario" />
+              </div>
+
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-3">
+                <p className="text-slate-700 leading-relaxed">
+                  Ante el problema de autonomía y deterioro de baterías surgen soluciones aparentemente más directas: cambiar la batería por otra tecnología, convertir el trolebús en híbrido o instalar más capacidad. Aquí se analiza cada una y por qué <strong>ninguna sustituye</strong> a la gestión numérica propuesta.
+                </p>
+                <div className="p-4 bg-sky-50 border-l-4 border-sky-600 rounded-r-xl text-sm text-sky-950">
+                  <strong>Idea clave:</strong> todas las alternativas siguen dependiendo de una batería que pierde capacidad con el tiempo, y todas necesitan conocer el consumo real y el SOH para decidirse bien. Esa información es precisamente la que produce nuestra metodología.
+                </div>
+              </div>
+
+              {/* Selector de alternativas */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 className="text-lg font-bold text-slate-900">10.1. Análisis de cada alternativa (haz clic para ver el detalle)</h3>
+                <div className="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                  {ALTERNATIVAS.map((alt) => {
+                    const IconComp = alt.icon;
+                    const active = selectedAlt === alt.id;
+                    return (
+                      <button
+                        key={alt.id}
+                        onClick={() => setSelectedAlt(alt.id)}
+                        className={`p-3 rounded-xl border text-left transition flex flex-col gap-2 ${
+                          active
+                            ? 'bg-slate-900 text-white border-slate-900 shadow-md'
+                            : 'bg-slate-50 text-slate-700 border-slate-200 hover:border-teal-400'
+                        }`}
+                      >
+                        <IconComp className={`w-5 h-5 ${active ? 'text-teal-400' : 'text-slate-500'}`} />
+                        <span className="font-bold text-xs sm:text-sm leading-tight">{alt.title}</span>
+                        <span className={`text-[11px] leading-snug ${active ? 'text-slate-300' : 'text-slate-500'}`}>{alt.sub}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                {(() => {
+                  const alt = ALTERNATIVAS.find((a) => a.id === selectedAlt) || ALTERNATIVAS[0];
+                  return (
+                    <div className="space-y-4">
+                      <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 text-sm text-slate-700">
+                        <span className="text-xs font-bold uppercase tracking-wider text-slate-500 block mb-1">¿En qué consiste?</span>
+                        {alt.idea}
+                      </div>
+
+                      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <div className="p-4 rounded-xl bg-emerald-50/70 border border-emerald-200">
+                          <div className="flex items-center gap-2 text-emerald-900 font-bold text-sm mb-2">
+                            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
+                            <span>Lo que ofrece</span>
+                          </div>
+                          <ul className="space-y-1.5 text-sm text-emerald-950">
+                            {alt.ventajas.map((v, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <span className="text-emerald-600 font-bold">+</span>
+                                <span>{v}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div className="p-4 rounded-xl bg-rose-50/70 border border-rose-200">
+                          <div className="flex items-center gap-2 text-rose-900 font-bold text-sm mb-2">
+                            <AlertTriangle className="w-4 h-4 text-rose-600" />
+                            <span>Por qué no es mejor que la propuesta</span>
+                          </div>
+                          <ul className="space-y-1.5 text-sm text-rose-950">
+                            {alt.contras.map((c, i) => (
+                              <li key={i} className="flex items-start gap-2">
+                                <span className="text-rose-600 font-bold">−</span>
+                                <span>{c}</span>
+                              </li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+
+                      <div className="p-4 rounded-xl bg-slate-900 text-white border border-slate-700 flex items-start gap-3">
+                        <Scale className="w-5 h-5 text-teal-400 shrink-0 mt-0.5" />
+                        <div>
+                          <span className="text-xs font-bold uppercase tracking-wider text-teal-400 block mb-1">Frente a nuestra propuesta</span>
+                          <p className="text-sm text-slate-100 leading-relaxed">{alt.relacion}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })()}
+              </div>
+
+              {/* Matriz comparativa */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
+                <h3 className="text-lg font-bold text-slate-900">10.2. Comparación cualitativa</h3>
+                <div className="overflow-x-auto border border-slate-200 rounded-xl">
+                  <table className="w-full text-xs sm:text-sm text-left">
+                    <thead className="bg-slate-900 text-white">
+                      <tr>
+                        <th className="py-3 px-3 font-semibold">Criterio</th>
+                        {MATRIZ_ALTERNATIVAS.columnas.map((col, ci) => (
+                          <th key={col} className={`py-3 px-3 font-semibold ${ci === 0 ? 'bg-teal-700' : ''}`}>{col}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200">
+                      {MATRIZ_ALTERNATIVAS.filas.map((fila) => (
+                        <tr key={fila.criterio}>
+                          <td className="py-2.5 px-3 font-semibold text-slate-800 bg-slate-50">{fila.criterio}</td>
+                          {fila.valores.map(([txt, nivel], ci) => (
+                            <td key={ci} className={`py-2.5 px-3 ${ci === 0 ? 'bg-teal-50/60' : ''}`}>
+                              <span
+                                className={`inline-block px-2 py-0.5 rounded-md text-xs font-medium border ${
+                                  nivel === 'bueno'
+                                    ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                                    : nivel === 'medio'
+                                    ? 'bg-amber-50 text-amber-800 border-amber-200'
+                                    : 'bg-rose-50 text-rose-800 border-rose-200'
+                                }`}
+                              >
+                                {txt}
+                              </span>
+                            </td>
+                          ))}
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+                <p className="text-xs text-slate-500">
+                  Valoración cualitativa basada en características generales de cada tecnología. No son costos ni mediciones del STE; una comparación económica formal requeriría cotizaciones y datos de operación reales.
+                </p>
+              </div>
+
+              {/* Conclusión de la sección */}
+              <div className="bg-slate-900 text-white p-6 rounded-2xl border border-slate-800 space-y-3">
+                <h3 className="text-lg font-bold text-teal-300">10.3. ¿Por qué elegir la gestión numérica?</h3>
+                <ul className="space-y-2 text-sm text-slate-200">
+                  <li className="flex items-start gap-2">
+                    <ChevronRight className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+                    <span><strong className="text-white">Ataca la causa:</strong> el problema no es solo la batería, sino no saber cuánta energía y vida útil le quedan.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <ChevronRight className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+                    <span><strong className="text-white">Menor costo y menor riesgo:</strong> trabaja con la flota y la infraestructura actuales, sin modificar las unidades.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <ChevronRight className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+                    <span><strong className="text-white">Cero emisiones adicionales:</strong> mantiene el carácter eléctrico del sistema, alineado con los ODS 7.3 y 11.2.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <ChevronRight className="w-4 h-4 text-teal-400 shrink-0 mt-0.5" />
+                    <span><strong className="text-white">No es excluyente:</strong> si en el futuro se cambia la química o la capacidad, la misma metodología se aplica a la nueva batería, y sus datos ayudan a justificar ese cambio.</span>
+                  </li>
+                </ul>
+              </div>
+            </div>
+          )}
+
+          {/* ================================================================
+              SECCIÓN 11: LIMITACIONES E INFORMACIÓN PENDIENTE
           ================================================================ */}
           {activeSection === 'limitaciones' && (
             <div className="space-y-6">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-teal-600">Sección 10 · Rigor Científico</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-teal-600">Sección 11 · Rigor Científico</span>
                 <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Limitaciones e Información Pendiente</h2>
               </div>
 
@@ -2609,12 +3064,12 @@ export default function App() {
           )}
 
           {/* ================================================================
-              SECCIÓN 11: CONCLUSIONES
+              SECCIÓN 12: CONCLUSIONES
           ================================================================ */}
           {activeSection === 'conclusiones' && (
             <div className="space-y-6">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-teal-600">Sección 11</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-teal-600">Sección 12</span>
                 <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Conclusiones del Proyecto</h2>
               </div>
 
@@ -2661,12 +3116,12 @@ export default function App() {
           )}
 
           {/* ================================================================
-              SECCIÓN 12: REFERENCIAS BIBLIOGRÁFICAS
+              SECCIÓN 13: REFERENCIAS BIBLIOGRÁFICAS
           ================================================================ */}
           {activeSection === 'referencias' && (
             <div className="space-y-6">
               <div>
-                <span className="text-xs font-bold uppercase tracking-wider text-teal-600">Sección 12</span>
+                <span className="text-xs font-bold uppercase tracking-wider text-teal-600">Sección 13</span>
                 <h2 className="text-2xl sm:text-3xl font-bold text-slate-900">Referencias Documentales y Bibliográficas</h2>
                 <p className="text-xs text-slate-500 mt-1">Fuentes exactas consignadas en el documento original del proyecto.</p>
               </div>
