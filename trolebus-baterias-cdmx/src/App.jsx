@@ -119,7 +119,7 @@ const SECTIONS = [
   { id: 'inicio', num: '01', title: 'Inicio', short: 'Inicio', note: 'Presenta el título, autores y el contexto general: aplicar métodos numéricos a una problemática real de transporte eléctrico, separando siempre datos medidos de ejemplos sintéticos.' },
   { id: 'problematica', num: '02', title: 'Problemática', short: 'Problemática', note: 'Destaca los 4 factores operativos y la diferencia clave: la catenaria alimenta al trolebús la mayor parte del tiempo, pero en segmentos autónomos la batería sufre ciclos críticos.' },
   { id: 'objetivos', num: '03', title: 'Objetivos y Alcance', short: 'Objetivos', note: 'Aclara que el alcance del proyecto es metodológico e ilustrativo (Línea 8 Zacatenco), vinculado de forma condicionada con los ODS 7.3 y 11.2.' },
-  { id: 'datos', num: '04', title: 'Datos del Proyecto', short: 'Datos', note: 'Enfatiza la taxonomía de datos: 165,641.965 de afluencia es demanda de línea (no pasajeros por unidad); temperaturas CONAGUA son contexto ambiental (no temperatura de celda).' },
+  { id: 'datos', num: '04', title: 'Datos del Proyecto', short: 'Datos', note: 'Enfatiza que la afluencia (165,641.965 en 19 días, ≈8,718 por día) es de TODA la Línea 8: en 4.2 se reparte entre ≈6 unidades estimadas (≈1,453 entradas por trolebús y ≈61 por vuelta). Cada unidad da ≈24 vueltas al día (≈261 km), muy por encima de los 75 km de autonomía con batería, por lo que la catenaria aporta la mayor parte de la energía. Las temperaturas CONAGUA son contexto ambiental, no temperatura de celda.'},
   { id: 'modelo', num: '05', title: 'Modelo del Sistema', short: 'Modelo', note: 'Explica la convención de signos: Pb > 0 es descarga, Pb < 0 es carga. Recalca que no toda carga es regeneración si el bus sigue conectado a catenaria.' },
   { id: 'metodos', num: '06', title: 'Métodos Numéricos', short: 'Métodos', note: 'Núcleo matemático: demuestra interactivamente los 5 métodos (Splines, Regresión No Lineal, Simpson 1/3, Diferencias Finitas y Newton-Raphson) con sus valores exactos.' },
   { id: 'resultados', num: '07', title: 'Resultados Integrados', short: 'Resultados', note: 'Conecta Simpson (33.75 kWh) con el escenario de batería (82.32 kWh disponibles -> 48.57 kWh remanentes) y el análisis de sensibilidad de autonomía.' },
@@ -533,6 +533,56 @@ const MathText = ({ children, className = '' }) => (
   </span>
 );
 
+
+// Panel desplegable que explica qué significa cada dato de una parte interactiva
+const DataGuide = ({ title = '¿Qué significa cada dato?', intro, items, dark = false }) => {
+  const [open, setOpen] = useState(false);
+  return (
+    <div
+      className={`rounded-xl border ${
+        dark ? 'border-slate-600 bg-slate-800/60' : 'border-sky-200 bg-sky-50/70'
+      }`}
+    >
+      <button
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        className={`w-full flex items-center justify-between gap-2 px-4 py-2.5 text-left text-xs sm:text-sm font-semibold transition ${
+          dark ? 'text-teal-200 hover:bg-slate-700/40' : 'text-sky-900 hover:bg-sky-100/70'
+        } rounded-xl`}
+      >
+        <span className="flex items-center gap-2">
+          <HelpCircle className="w-4 h-4 shrink-0" />
+          {title}
+        </span>
+        <span
+          className={`text-[11px] px-2 py-0.5 rounded-md border ${
+            dark ? 'border-teal-400/40 bg-teal-500/10' : 'border-sky-300 bg-white'
+          }`}
+        >
+          {open ? 'Ocultar datos' : 'Ver datos'}
+        </span>
+      </button>
+      {open && (
+        <div className={`px-4 pb-4 space-y-3 text-xs sm:text-sm ${dark ? 'text-slate-200' : 'text-slate-700'}`}>
+          {intro && (
+            <p className={`leading-relaxed p-3 rounded-lg ${dark ? 'bg-slate-900/60' : 'bg-white border border-sky-100'}`}>
+              {intro}
+            </p>
+          )}
+          <dl className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-2.5">
+            {items.map((it, i) => (
+              <div key={i}>
+                <dt className={`font-bold ${dark ? 'text-teal-300' : 'text-sky-900'}`}>{it.term}</dt>
+                <dd className="leading-snug">{it.desc}</dd>
+              </div>
+            ))}
+          </dl>
+        </div>
+      )}
+    </div>
+  );
+};
+
 // Bloque de ecuaciones: cada elemento de `lines` es { tex, note? } y se muestra en su propio renglón
 const EquationBox = ({ lines, number, label, variables }) => {
   const [open, setOpen] = useState(false);
@@ -785,6 +835,12 @@ export default function App() {
   const [autoConsumo, setAutoConsumo] = useState(1.2);
   const [selectedPassengers, setSelectedPassengers] = useState(45);
 
+  // Estados interactivos para Sección 4.2 (Operación de la Línea 8)
+  const [opCiclo, setOpCiclo] = useState(42); // min por vuelta (Transit/Moovit)
+  const [opHeadway, setOpHeadway] = useState(8); // min entre salidas (Transit)
+  const [opHoras, setOpHoras] = useState(19); // h de servicio, 05:00–00:00 (STE)
+  const [opDaut, setOpDaut] = useState(1); // km sin catenaria por vuelta (supuesto didáctico)
+
   // Estados interactivos para Sección 9 (Propuesta de solución)
   const [selectedPipelineStep, setSelectedPipelineStep] = useState(0);
 
@@ -870,6 +926,21 @@ export default function App() {
     () => solveNewtonRaphson(regressionResult.k, nrThreshold, nrX0, 100, 70),
     [regressionResult.k, nrThreshold, nrX0]
   );
+
+  // Estimación operativa de la Línea 8 (Sección 4.2)
+  const operacion = useMemo(() => {
+    const AFLUENCIA_DIA = 165641.9653788 / 19; // entradas promedio por día hábil (toda la línea)
+    const L_KM = 11; // longitud del circuito (STE)
+    const N = Math.max(1, Math.ceil(opCiclo / opHeadway));
+    const salidas = (opHoras * 60) / opHeadway;
+    const vueltasU = salidas / N;
+    const kmU = vueltasU * L_KM;
+    const entradasU = AFLUENCIA_DIA / N;
+    const entradasV = AFLUENCIA_DIA / salidas;
+    const eBatDia = vueltasU * opDaut * 1.2; // kWh/día por unidad con eb = 1.2 kWh/km
+    const ciclosDia = eBatDia / 147;
+    return { N, salidas, vueltasU, kmU, entradasU, entradasV, eBatDia, ciclosDia, ciclosAnio: ciclosDia * 365 };
+  }, [opCiclo, opHeadway, opHoras, opDaut]);
 
   // Cálculo de autonomía simplificada (Sección 7 / 12)
   const autonomyCalc = useMemo(() => {
@@ -1322,7 +1393,7 @@ export default function App() {
                   <h3 className="font-bold text-slate-900 mb-3">Alcance del Estudio</h3>
                   <ul className="space-y-2 text-sm text-slate-600">
                     <li>• <strong>Aplicación ilustrativa:</strong> Circuito Politécnico de Zacatenco (47 registros institucionales de parada/sentido en Línea 8).</li>
-                    <li>• <strong>Contextualización:</strong> Afluencia diaria de Línea 8 y registros meteorológicos CONAGUA (CEADF, GCNDF, SJADF).</li>
+                    <li>• <strong>Contextualización:</strong> Afluencia diaria de Línea 8 (repartida entre las unidades estimadas), operación publicada de la línea (11 km, horario) y registros meteorológicos CONAGUA (CEADF, GCNDF, SJADF).</li>
                     <li>• <strong>Referencia técnica:</strong> Ficha del trolebús Yutong ZK5120C-2020 (147 kWh nominales).</li>
                     <li>• <strong>Demostración matemática:</strong> Ejecución verificable con series sintéticas explícitas.</li>
                   </ul>
@@ -1334,7 +1405,7 @@ export default function App() {
                     <span>Lo que NO puede comprobarse con datos actuales</span>
                   </h3>
                   <ul className="space-y-2 text-sm text-amber-900">
-                    <li>• No se calcula una simulación energética real del circuito (faltan perfiles de velocidad, aceleración y pendiente validada).</li>
+                    <li>• No se calcula una simulación energética real del circuito (faltan perfiles medidos de velocidad y aceleración).</li>
                     <li>• No se asigna ocupación real a bordo desde el CSV de afluencia.</li>
                     <li>• No se demuestra que la unidad Yutong operara en las fechas analizadas ni que el circuito opere sin catenaria de forma habitual.</li>
                   </ul>
@@ -1385,7 +1456,19 @@ export default function App() {
                   <DataBadge type="documentado" />
                 </div>
 
-                {/* Indicadores exactos */}
+                <DataGuide
+                  intro="Son las entradas registradas en toda la Línea 8 durante los 19 días hábiles del 3 al 27 de febrero de 2026. Es la suma de todas las unidades que dan servicio en la línea, no de un solo trolebús."
+                  items={[
+                    { term: "Total reportado (165,641.965)", desc: "Suma de todas las entradas de los 19 días. Los decimales vienen así del archivo original del gobierno." },
+                    { term: "Total redondeado (165,642)", desc: "El mismo total sin decimales, para leerlo más fácil." },
+                    { term: "Promedio por fecha (8,718)", desc: "Entradas promedio en un día hábil en toda la línea: 165,641.965 ÷ 19." },
+                    { term: "Fechas analizadas (19 días)", desc: "Días de lunes a viernes del periodo; los fines de semana no vienen en el archivo." },
+                    { term: "Prepago (barras verdes)", desc: "Entradas pagadas con tarjeta de movilidad integrada." },
+                    { term: "Gratuidad (barras azules)", desc: "Entradas sin costo (por ejemplo, adultos mayores o personas con discapacidad)." },
+                    { term: "Boleto", desc: "Pago en efectivo; en este periodo vale 0 en todos los días." }
+                  ]}
+                />
+
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   <div className="p-3.5 rounded-xl bg-slate-900 text-white">
                     <span className="text-[11px] text-slate-400 uppercase block">Total Reportado</span>
@@ -1437,17 +1520,166 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 4.2 INFORMACIÓN METEOROLÓGICA */}
+              {/* 4.2 OPERACIÓN DE LA LÍNEA 8 Y REPARTO DE LA AFLUENCIA */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900">4.2. Información Meteorológica (Estaciones CONAGUA)</h3>
+                    <h3 className="text-lg font-bold text-slate-900">4.2. Operación de la Línea 8: Unidades, Vueltas y Reparto de la Afluencia</h3>
+                    <p className="text-xs text-slate-500">La afluencia de 4.1 es de toda la línea. Aquí se estima cuántos trolebuses la atienden y cuántas vueltas da cada uno, para no atribuirle todo a una sola unidad.</p>
+                  </div>
+                  <DataBadge type="complementario" />
+                </div>
+
+                {/* Datos de entrada con su fuente */}
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                  {[
+                    { label: 'Longitud del circuito', val: '11 km', src: 'STE (oficial)', ok: true },
+                    { label: 'Horario lunes a sábado', val: '05:00 – 00:00 h', src: 'STE (oficial)', ok: true },
+                    { label: 'Tiempo de una vuelta', val: '≈ 42–43 min', src: 'Transit / Moovit', ok: false },
+                    { label: 'Intervalo entre salidas', val: '≈ 8 min', src: 'Transit', ok: false }
+                  ].map((d) => (
+                    <div key={d.label} className="p-3 rounded-xl bg-slate-50 border border-slate-200">
+                      <span className="text-[11px] text-slate-500 block">{d.label}</span>
+                      <span className="font-bold text-slate-900 text-sm block">{d.val}</span>
+                      <span className={`text-[10px] font-semibold ${d.ok ? 'text-emerald-700' : 'text-amber-700'}`}>
+                        {d.ok ? '● ' : '○ '}{d.src}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-950">
+                  <strong>Dato no publicado:</strong> el STE no informa cuántas unidades opera la Línea 8 (en 2022 se entregaron 100 trolebuses para las Líneas 4, 5, 6 y 8 sin desglose por línea). Por eso el número de unidades se <strong>estima</strong> con la relación estándar de planeación de transporte entre tiempo de vuelta e intervalo. El tiempo de vuelta y el intervalo provienen de horarios programados en aplicaciones de movilidad, no de mediciones del STE.
+                </div>
+
+                <EquationBox
+                  label="Relaciones de Operación de una Línea de Transporte"
+                  lines={[
+                    { tex: 'N_{u} = ⌈ \\frac{T_{v}}{H} ⌉', note: 'Unidades necesarias (redondeo hacia arriba)' },
+                    { tex: 'V_{día} = \\frac{60 · h_{serv}}{H}', note: 'Vueltas (salidas) de toda la línea al día' },
+                    { tex: 'V_{u} = \\frac{V_{día}}{N_{u}}   ,   d_{u} = V_{u} · L', note: 'Vueltas y km por unidad al día' },
+                    { tex: 'A_{u} = \\frac{A_{día}}{N_{u}}   ,   A_{v} = \\frac{A_{día}}{V_{día}}', note: 'Afluencia por unidad y por vuelta' }
+                  ]}
+                  number="4.1–4.4"
+                  variables={[
+                    { sym: 'T_{v}', desc: 'Tiempo de una vuelta completa al circuito (min).' },
+                    { sym: 'H', desc: 'Intervalo entre salidas de trolebuses (min).' },
+                    { sym: 'h_{serv}', desc: 'Horas de servicio al día.' },
+                    { sym: 'L', desc: 'Longitud del circuito (11 km).' },
+                    { sym: 'A_{día}', desc: 'Entradas promedio por día hábil de toda la línea (8,718).' },
+                    { sym: '⌈ ⌉', desc: 'Redondeo hacia arriba: no puede haber fracciones de trolebús.' }
+                  ]}
+                />
+
+                <DataGuide
+                  intro="Mueve los deslizadores para ver cómo cambia la estimación. Los valores iniciales son los publicados; si el STE proporcionara los datos reales (por ejemplo, mediante una solicitud de transparencia), bastaría con ajustarlos aquí."
+                  items={[
+                    { term: 'Tiempo de una vuelta (Tv)', desc: 'Minutos que tarda un trolebús en recorrer el circuito completo y regresar a la terminal de Zacatenco.' },
+                    { term: 'Intervalo entre salidas (H)', desc: 'Cada cuántos minutos sale un trolebús de la terminal. Puede variar entre horas pico y horas valle.' },
+                    { term: 'Horas de servicio', desc: 'Duración de la operación diaria. El horario oficial de lunes a sábado (05:00 a 00:00) da 19 h; fuentes anteriores reportan 06:09 a 22:24 (≈16 h).' },
+                    { term: 'Unidades estimadas (Nu)', desc: 'Trolebuses que deben circular a la vez para mantener ese intervalo.' },
+                    { term: 'Vueltas totales al día', desc: 'Salidas de toda la línea en un día.' },
+                    { term: 'Vueltas por unidad', desc: 'Cuántas veces recorre el circuito cada trolebús en el día (si todas las unidades trabajan todo el horario).' },
+                    { term: 'Km por unidad al día', desc: 'Distancia diaria de cada trolebús: vueltas por unidad × 11 km.' },
+                    { term: 'Entradas por unidad', desc: 'Parte de la afluencia diaria que le corresponde a cada trolebús.' },
+                    { term: 'Entradas por vuelta', desc: 'Personas que abordan en promedio durante una vuelta. No es la ocupación simultánea, porque a lo largo de 47 paradas unos suben y otros bajan.' },
+                    { term: 'Km sin catenaria por vuelta', desc: 'Supuesto didáctico: distancia de cada vuelta que se recorrería solo con batería. No hay dato oficial; con 0 km la batería casi no trabaja.' },
+                    { term: 'Ciclos equivalentes de batería', desc: 'Cuántas veces al día (y al año) se gastaría el equivalente a una batería completa de 147 kWh. Es lo que envejece la batería (Ec. 9).' }
+                  ]}
+                />
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-5">
+                  {/* Controles */}
+                  <div className="space-y-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
+                    <div>
+                      <div className="flex justify-between text-xs font-semibold mb-1">
+                        <span>Tiempo de una vuelta (Tv):</span>
+                        <span className="font-mono text-teal-700">{opCiclo} min</span>
+                      </div>
+                      <input type="range" min="30" max="60" step="1" value={opCiclo} onChange={(e) => setOpCiclo(Number(e.target.value))} className="w-full accent-teal-600" />
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-xs font-semibold mb-1">
+                        <span>Intervalo entre salidas (H):</span>
+                        <span className="font-mono text-sky-700">{opHeadway} min</span>
+                      </div>
+                      <input type="range" min="4" max="15" step="1" value={opHeadway} onChange={(e) => setOpHeadway(Number(e.target.value))} className="w-full accent-sky-600" />
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-xs font-semibold mb-1">
+                        <span>Horas de servicio al día:</span>
+                        <span className="font-mono text-amber-700">{opHoras} h</span>
+                      </div>
+                      <input type="range" min="12" max="19" step="0.25" value={opHoras} onChange={(e) => setOpHoras(Number(e.target.value))} className="w-full accent-amber-600" />
+                    </div>
+                    <div>
+                      <div className="flex justify-between text-xs font-semibold mb-1">
+                        <span>Km sin catenaria por vuelta (supuesto):</span>
+                        <span className="font-mono text-rose-700">{opDaut.toFixed(1)} km</span>
+                      </div>
+                      <input type="range" min="0" max="11" step="0.5" value={opDaut} onChange={(e) => setOpDaut(Number(e.target.value))} className="w-full accent-rose-600" />
+                    </div>
+                    <button
+                      onClick={() => { setOpCiclo(42); setOpHeadway(8); setOpHoras(19); setOpDaut(1); }}
+                      className="text-xs text-teal-700 hover:underline flex items-center gap-1"
+                    >
+                      <RotateCcw className="w-3 h-3" /> Restaurar valores publicados
+                    </button>
+                  </div>
+
+                  {/* Resultados */}
+                  <div className="grid grid-cols-2 gap-3 content-start">
+                    {[
+                      { label: 'Unidades estimadas', val: operacion.N, unit: 'trolebuses', dark: true },
+                      { label: 'Vueltas totales al día', val: Math.round(operacion.salidas), unit: 'salidas de la línea' },
+                      { label: 'Vueltas por unidad', val: operacion.vueltasU.toFixed(1), unit: 'vueltas / día', dark: true },
+                      { label: 'Km por unidad', val: Math.round(operacion.kmU), unit: 'km / día' },
+                      { label: 'Entradas por unidad', val: Math.round(operacion.entradasU).toLocaleString('es-MX'), unit: 'personas / día' },
+                      { label: 'Entradas por vuelta', val: operacion.entradasV.toFixed(1), unit: 'personas / vuelta' },
+                      { label: 'Energía de batería por unidad', val: operacion.eBatDia.toFixed(1), unit: 'kWh / día (eb = 1.2)' },
+                      { label: 'Ciclos equivalentes', val: operacion.ciclosDia.toFixed(2), unit: `por día · ${Math.round(operacion.ciclosAnio)} por año` }
+                    ].map((r) => (
+                      <div key={r.label} className={`p-3.5 rounded-xl ${r.dark ? 'bg-slate-900 text-white' : 'bg-slate-50 border border-slate-200'}`}>
+                        <span className={`text-[11px] block ${r.dark ? 'text-slate-400' : 'text-slate-500'}`}>{r.label}</span>
+                        <span className={`font-mono text-xl font-extrabold block ${r.dark ? 'text-teal-400' : 'text-slate-900'}`}>{r.val}</span>
+                        <span className={`text-[11px] ${r.dark ? 'text-slate-300' : 'text-slate-500'}`}>{r.unit}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm">
+                  <div className="p-4 rounded-xl bg-sky-50 border border-sky-200 text-sky-950">
+                    <strong>Reparto de la afluencia:</strong> con los valores publicados, las ≈8,718 entradas diarias se reparten entre unas {operacion.N} unidades: ≈{Math.round(operacion.entradasU).toLocaleString('es-MX')} por trolebús y ≈{Math.round(operacion.entradasV)} por vuelta. Atribuir las 8,718 a un solo trolebús lo sobreestimaría unas {operacion.N} veces.
+                  </div>
+                  <div className="p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-emerald-950">
+                    <strong>Vueltas y batería:</strong> cada unidad recorre ≈{Math.round(operacion.kmU)} km al día, mucho más que los 75 km de autonomía con batería de la ficha. Esto confirma que la catenaria aporta la mayor parte de la energía; lo que desgasta la batería son los km sin catenaria de cada vuelta multiplicados por las vueltas del día, y eso determina cuántos ciclos acumula por año.
+                  </div>
+                </div>
+              </div>
+
+              {/* 4.3 INFORMACIÓN METEOROLÓGICA */}
+              <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div>
+                    <h3 className="text-lg font-bold text-slate-900">4.3. Información Meteorológica (Estaciones CONAGUA)</h3>
                     <p className="text-xs text-slate-500">Registros en Gustavo A. Madero (febrero 2026). Sin imputación de celdas vacías.</p>
                   </div>
                   <DataBadge type="documentado" />
                 </div>
 
-                {/* Tarjetas de las 3 estaciones */}
+                <DataGuide
+                  intro="Temperaturas de tres estaciones de CONAGUA cercanas a la ruta (alcaldía Gustavo A. Madero). Describen el clima de la zona, no la temperatura dentro de la batería."
+                  items={[
+                    { term: "Clave (CEADF, GCNDF, SJADF)", desc: "Identificador de cada estación meteorológica." },
+                    { term: "Válidas (16/19, 15/19)", desc: "Días con dato registrado de los 19 analizados." },
+                    { term: "TempAmb prom.", desc: "Promedio de la temperatura ambiente registrada (°C)." },
+                    { term: "Rango TempAmb", desc: "Valor mínimo y máximo de la temperatura ambiente en el periodo." },
+                    { term: "TempMax / TempMin prom.", desc: "Promedio de la temperatura más alta y más baja de cada día." },
+                    { term: "Faltantes", desc: "Días sin registro. No se rellenaron con valores inventados." }
+                  ]}
+                />
+
                 <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                   {ESTACIONES_STATS.map((st) => (
                     <div key={st.clave} className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
@@ -1532,11 +1764,11 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 4.3 TROLEBÚS DE REFERENCIA */}
+              {/* 4.4 TROLEBÚS DE REFERENCIA */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-5">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div>
-                    <h3 className="text-lg font-bold text-slate-900">4.3. Trolebús de Referencia: Yutong ZK5120C–2020</h3>
+                    <h3 className="text-lg font-bold text-slate-900">4.4. Trolebús de Referencia: Yutong ZK5120C–2020</h3>
                     <p className="text-xs text-slate-500">Parámetros nominales publicados en la ficha técnica institucional del STE.</p>
                   </div>
                   <DataBadge type="documentado" />
@@ -1570,9 +1802,9 @@ export default function App() {
                 </div>
               </div>
 
-              {/* 4.4 CLASIFICACIÓN INTERACTIVA DE LOS DATOS */}
+              {/* 4.5 CLASIFICACIÓN INTERACTIVA DE LOS DATOS */}
               <div className="bg-white p-6 rounded-2xl border border-slate-200 shadow-sm space-y-4">
-                <h3 className="text-lg font-bold text-slate-900">4.4. Clasificación Interactiva de Información del Estudio</h3>
+                <h3 className="text-lg font-bold text-slate-900">4.5. Clasificación Interactiva de Información del Estudio</h3>
                 <p className="text-xs sm:text-sm text-slate-600">
                   Selecciona una categoría para inspeccionar qué variables están respaldadas por fuentes, cuáles son supuestos didácticos y cuáles faltan por recopilar:
                 </p>
@@ -1602,6 +1834,7 @@ export default function App() {
                     <div className="space-y-3">
                       <DataBadge type="documentado" />
                       <ul className="space-y-2 text-sm text-slate-700">
+                        <li>• <strong>Operación publicada por el STE:</strong> circuito de 11 km; servicio de lunes a sábado de 05:00 a 00:00 h y domingo de 06:00 a 23:30 h.</li>
                         <li>• <strong>Listado institucional STE:</strong> Relación de 47 registros de parada/sentido de la Línea 8 (Circuito Politécnico Zacatenco).</li>
                         <li>• <strong>Afluencia diaria Línea 8:</strong> 57 filas de lunes a viernes (3 al 27 de febrero de 2026) desglosadas en boleto, prepago y gratuidad.</li>
                         <li>• <strong>Climatología CONAGUA:</strong> Descriptivos de TempAmb, TempMax y TempMin de CEADF (16/19), GCNDF (15/19) y SJADF (15/19).</li>
@@ -1616,6 +1849,7 @@ export default function App() {
                       <ul className="space-y-2 text-sm text-slate-700">
                         <li>• <strong>Serie de potencia de batería:</strong> 5 muestras discretas cada 15 min: (0, 20), (15, 40), (30, 30), (45, 40), (60, 20) kW.</li>
                         <li>• <strong>Serie de degradación SOH:</strong> 5 puntos anuales: (0, 100%), (1, 96%), (2, 91%), (3, 86%), (4, 82%).</li>
+                        <li>• <strong>Estimación operativa (Sec. 4.2):</strong> ≈6 unidades, ≈24 vueltas por unidad al día y reparto de la afluencia, calculados con tiempo de vuelta (≈42 min) e intervalo (≈8 min) de horarios programados en aplicaciones de movilidad; km sin catenaria por vuelta como supuesto.</li>
                         <li>• <strong>Escenarios de ocupación y masa:</strong> N = 20, 45 y 70 pasajeros con masa supuesta m<sub>p</sub> = 75 kg/pasajero.</li>
                         <li>• <strong>Contingencia sin catenaria y consumo ilustrativo:</strong> P<sub>c</sub>(t) = 0, consumo específico e<sub>b</sub> = 1.2 kWh/km y umbral ilustrativo de SOH = 80%.</li>
                       </ul>
@@ -1626,9 +1860,10 @@ export default function App() {
                     <div className="space-y-3">
                       <DataBadge type="pendiente" />
                       <ul className="space-y-2 text-sm text-slate-700">
+                        <li>• <strong>Operación real de la Línea 8:</strong> número de unidades asignadas, intervalo por franja horaria, vueltas reales por unidad y kilómetros recorridos sin catenaria (no publicados por el STE).</li>
                         <li>• <strong>Telemetría eléctrica sincronizada:</strong> Voltaje V<sub>b</sub>(t), corriente I<sub>b</sub>(t), potencia P<sub>b</sub>(t) y estado de conexión a catenaria.</li>
                         <li>• <strong>Diagnóstico del BMS:</strong> Temperatura interna del paquete de baterías T<sub>b</sub>, SOC real y mediciones repetidas de capacidad (SOH) bajo protocolo uniforme.</li>
-                        <li>• <strong>Dinámica del recorrido:</strong> Perfiles de velocidad v(t), aceleración a(t), pendiente topográfica θ(t) y ocupación observada por parada.</li>
+                        <li>• <strong>Dinámica del recorrido:</strong> Perfiles de velocidad v(t) y aceleración a(t), y ocupación observada por parada.</li>
                         <li>• <strong>Protocolo meteorológico y REDMET:</strong> Hora exacta de lectura de TempAmb, coordenadas verificadas y auditoría del archivo 2026TMP.xls.</li>
                       </ul>
                     </div>
@@ -1763,36 +1998,41 @@ export default function App() {
                   <DataBadge type="sintetico" />
                 </div>
 
+                <p className="text-sm text-slate-600">
+                  Para un trolebús urbano, que circula a baja velocidad y con paradas frecuentes, el modelo se reduce a la <strong>segunda ley de Newton</strong>: la fuerza que debe dar el motor depende de la masa del vehículo (con pasajeros) y de cuánto acelera.
+                </p>
+
                 <EquationBox
-                  label="Fuerza Longitudinal y Potencia en Ruedas"
+                  label="Fuerza de Tracción y Potencia en Ruedas (Segunda Ley de Newton)"
                   lines={[
-                    { tex: 'F(t) = m(t) a(t) + m(t) g C_{rr} cos θ(t) + m(t) g sin θ(t) + \\frac{1}{2} ρ C_{d} A v(t)^{2}', note: 'Fuerza longitudinal [N]' },
+                    { tex: 'F(t) = m · a(t)', note: 'Fuerza de tracción [N]' },
                     { tex: 'P_{ruedas}(t) = \\frac{F(t) v(t)}{1000}', note: 'Potencia en ruedas [kW]' }
                   ]}
                   number="10"
                   variables={[
-                    { sym: 'm(t)', desc: 'Masa total = m₀ (12.9 t) + m_op + N·m_p (kg).' },
-                    { sym: 'a(t), v(t)', desc: 'Aceleración (m/s²) y velocidad longitudinal (m/s).' },
-                    { sym: 'C_{rr}, θ(t)', desc: 'Coeficiente de resistencia a la rodadura y ángulo de pendiente.' },
-                    { sym: 'ρ, C_{d}, A', desc: 'Densidad del aire, coeficiente aerodinámico y área frontal (m²).' }
+                    { sym: 'm', desc: 'Masa total = m₀ (12,900 kg) + m_op + N·m_p (kg). Cambia con el número de pasajeros N.' },
+                    { sym: 'a(t)', desc: 'Aceleración del trolebús (m/s²). Positiva al arrancar, negativa al frenar.' },
+                    { sym: 'v(t)', desc: 'Velocidad del trolebús (m/s).' },
+                    { sym: '1000', desc: 'Convierte watts (N·m/s) a kilowatts.' }
                   ]}
                 />
 
                 <EquationBox
                   label="Potencia en Batería (Segmento Autónomo Pc = 0) y Carga Auxiliar"
                   lines={[
-                    { tex: 'P_{b}(t) = \\frac{P_{ruedas}(t)}{η_{t}} + P_{aux}(t)', note: 'si P_{ruedas} ≥ 0 (tracción)' },
-                    { tex: 'P_{b}(t) = η_{r} P_{ruedas}(t) + P_{aux}(t)', note: 'si P_{ruedas} < 0 (frenado)' }
+                    { tex: 'P_{b}(t) = \\frac{P_{ruedas}(t)}{η_{t}} + P_{aux}', note: 'si P_{ruedas} ≥ 0 (tracción)' },
+                    { tex: 'P_{b}(t) = η_{r} P_{ruedas}(t) + P_{aux}', note: 'si P_{ruedas} < 0 (frenado)' }
                   ]}
                   number="11–12"
                   variables={[
-                    { sym: 'η_{t}, η_{r}', desc: 'Eficiencia de tracción y eficiencia regenerativa (0 < η < 1).' },
-                    { sym: 'P_{aux}(t)', desc: 'P_base + α_h·max(T_h − T_amb, 0) + α_c·max(T_amb − T_c, 0).' }
+                    { sym: 'η_{t}', desc: 'Eficiencia de tracción: fracción de la energía de la batería que llega a las ruedas (0 < η < 1).' },
+                    { sym: 'η_{r}', desc: 'Eficiencia regenerativa: fracción de la energía de frenado que regresa a la batería (0 < η < 1).' },
+                    { sym: 'P_{aux}', desc: 'Potencia auxiliar constante: iluminación, puertas, ventilación y sistemas de control (kW).' }
                   ]}
                 />
 
                 <div className="p-3.5 bg-amber-50 border border-amber-200 rounded-xl text-xs text-amber-950">
-                  <strong>Nota de rigor:</strong> Los coeficientes (C<sub>rr</sub>, C<sub>d</sub>, A, η<sub>t</sub>, η<sub>r</sub>, α<sub>h</sub>, α<sub>c</sub>) no están calibrados para el Circuito Politécnico y representan relaciones físicas para análisis de sensibilidad, no mediciones reales.
+                  <strong>Simplificación adoptada:</strong> se omiten la resistencia aerodinámica (relevante a altas velocidades, no en un recorrido urbano con paradas), la resistencia a la rodadura y la pendiente, y la potencia auxiliar se toma constante en lugar de depender de la temperatura. Las eficiencias η<sub>t</sub>, η<sub>r</sub> y la potencia P<sub>aux</sub> no están calibradas para el Circuito Politécnico: son parámetros didácticos, no mediciones reales.
                 </div>
               </div>
             </div>
@@ -1872,7 +2112,20 @@ export default function App() {
                     />
                   </div>
 
-                  {/* Simulador interactivo de tiempo */}
+                  <DataGuide
+                    intro="Ejemplo sintético: imagina que durante 1 hora (60 min) de recorrido sin catenaria se midió la potencia que entrega la batería cada 15 minutos: 20, 40, 30, 40 y 20 kW. Entre esas mediciones no sabemos qué pasó; el spline une los puntos con una curva suave para estimar la potencia en cualquier minuto intermedio."
+                    items={[
+                      { term: "Tiempo seleccionado (ej. 7.5 min)", desc: "Minuto del recorrido en el que quieres conocer la potencia. 7.5 min está a la mitad entre la medición del minuto 0 y la del minuto 15, donde no hay dato medido." },
+                      { term: "Muestras sintéticas (puntos azules)", desc: "Las 5 mediciones supuestas: minutos 0, 15, 30, 45 y 60." },
+                      { term: "Tramo activo / Intervalo", desc: "Cuál de los 4 pedazos de 15 min contiene al tiempo elegido. Cada pedazo tiene su propio polinomio (S₀ a S₃)." },
+                      { term: "Puntos medios de referencia", desc: "Atajos al centro de cada tramo (7.5, 22.5, 37.5 y 52.5 min), que son los valores verificados en el reporte." },
+                      { term: "Polinomio del tramo", desc: "Fórmula cúbica que se usa en ese pedazo para calcular la potencia." },
+                      { term: "Coordenada local z", desc: "Posición del tiempo dentro de su tramo, de 0 (inicio) a 1 (final): z = (t − inicio del tramo) ÷ 15. Con 7.5 min, z = 0.5 (a la mitad)." },
+                      { term: "Potencia interpolada Pb(t)", desc: "Resultado: potencia que la batería estaría entregando en ese minuto según el spline (kW)." },
+                      { term: "Línea punteada naranja", desc: "Marca en la gráfica el tiempo que elegiste." }
+                    ]}
+                  />
+
                   <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-bold text-slate-900 text-sm">Evaluador Interactivo de Potencia Interpolada</span>
@@ -2002,7 +2255,22 @@ export default function App() {
                     ]}
                   />
 
-                  {/* Resultados del ajuste en tiempo real */}
+                  <DataGuide
+                    intro="Ejemplo sintético: una batería a la que se le mide su estado de salud (SOH) una vez al año durante 4 años: 100, 96, 91, 86 y 82 %. La regresión busca la curva exponencial que mejor pasa cerca de esos puntos para proyectar cómo seguirá perdiendo capacidad."
+                    items={[
+                      { term: "SOH (estado de salud)", desc: "Capacidad que conserva la batería comparada con la de nueva. 100 % = nueva; 80 % = guarda 80 % de su energía original." },
+                      { term: "Parámetro k", desc: "Velocidad de degradación que encuentra el método. Entre más grande, más rápido pierde capacidad la batería." },
+                      { term: "SSE", desc: "Suma de los errores al cuadrado entre los datos y la curva. Es lo que el método hace lo más pequeño posible." },
+                      { term: "RMSE", desc: "Error típico de la curva en puntos porcentuales: en promedio se separa unos 1.01 % de los datos." },
+                      { term: "SOH estimado en x", desc: "Valor de la curva en el año que eliges con el deslizador; sirve para proyectar a futuro (por ejemplo, el año 5 o 6)." },
+                      { term: "Año (xᵢ)", desc: "Años de servicio de la batería; 0 = recién instalada." },
+                      { term: "SOH Obs (%)", desc: "Dato sintético medido ese año. Puedes editarlo y el ajuste se recalcula." },
+                      { term: "Ajustado (%)", desc: "Lo que la curva predice para ese año." },
+                      { term: "Residuo", desc: "Diferencia entre el dato y la curva (observado − ajustado)." },
+                      { term: "Línea roja punteada (80 %)", desc: "Umbral ilustrativo que después usa Newton-Raphson." }
+                    ]}
+                  />
+
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                     <div className="p-3.5 rounded-xl bg-slate-900 text-white">
                       <span className="text-[11px] text-slate-400 block">Parámetro k estimado</span>
@@ -2172,7 +2440,18 @@ export default function App() {
                     ]}
                   />
 
-                  {/* Control interactivo de subintervalos */}
+                  <DataGuide
+                    intro="Usa la misma curva de potencia del spline (la hora de recorrido del ejemplo). La energía que entrega la batería es el área bajo esa curva; Simpson calcula esa área dividiéndola en pedazos pequeños."
+                    items={[
+                      { term: "n (subintervalos)", desc: "En cuántos pedazos se divide la hora. Debe ser par. Con n = 8 cada pedazo dura 7.5 min." },
+                      { term: "Paso h", desc: "Ancho de cada pedazo, en horas (y en minutos entre paréntesis). Se usa en horas para que el resultado salga en kWh." },
+                      { term: "Energía calculada (kWh)", desc: "Energía que la batería entregó durante la hora del ejemplo: potencia (kW) × tiempo (h)." },
+                      { term: "Referencia documento (33.75 kWh)", desc: "Valor del reporte, para comparar." },
+                      { term: "Puntos en la gráfica", desc: "Valores de potencia que la regla usa en cada nodo." },
+                      { term: "¿Por qué n = 4 da 35 kWh?", desc: "Con n = 4 cada par de pedazos abarca dos tramos distintos del spline y la regla deja de ser exacta. Desde n = 8 el resultado ya es exacto." }
+                    ]}
+                  />
+
                   <div className="p-5 rounded-2xl bg-slate-50 border border-slate-200 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-4">
                       <div>
@@ -2263,7 +2542,18 @@ export default function App() {
                     number="23–24"
                   />
 
-                  {/* Selector de año y visualización */}
+                  <DataGuide
+                    intro="Con los mismos 5 datos anuales de SOH, se calcula qué tan rápido pierde salud la batería en cada año, sin suponer ninguna curva."
+                    items={[
+                      { term: "Botones Año 0 a 4", desc: "Año en el que quieres calcular la velocidad de pérdida." },
+                      { term: "Progresiva / Centrada / Regresiva", desc: "En los extremos (año 0 y 4) solo hay un vecino, por eso se usa la diferencia hacia adelante o hacia atrás; en los años intermedios se usan ambos vecinos." },
+                      { term: "SOH = ...%", desc: "Estado de salud sintético de ese año." },
+                      { term: "Tasa local H′(x)", desc: "Puntos porcentuales de salud que se pierden por año en ese momento. −5.0 significa que la batería pierde 5 % de capacidad por año." },
+                      { term: "Segunda derivada H″(x)", desc: "Indica si la pérdida se acelera (valor negativo) o se frena (valor positivo)." },
+                      { term: "Barras rojas", desc: "Tasa de pérdida en cada año; entre más larga, más rápido se degrada." }
+                    ]}
+                  />
+
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
                     <div className="space-y-3">
                       <span className="text-xs font-bold uppercase text-slate-500 block">Selecciona un nodo anual para inspeccionar:</span>
@@ -2353,7 +2643,21 @@ export default function App() {
                     number="25–26"
                   />
 
-                  {/* Controles interactivos de umbral y valor inicial */}
+                  <DataGuide
+                    intro="Con la curva de la regresión, Newton-Raphson encuentra en qué año la salud de la batería llegará a un límite elegido, para planear su reemplazo con anticipación."
+                    items={[
+                      { term: "Umbral SOH (Hlim)", desc: "Nivel de salud que se toma como límite para planear el reemplazo. 80 % es un valor ilustrativo, no una norma del STE." },
+                      { term: "Estimación inicial (x₀)", desc: "Año desde el que el método empieza a buscar. Con un buen punto de partida llega a la respuesta en pocas iteraciones." },
+                      { term: "Raíz x* obtenida", desc: "Año en que la curva cruza el umbral. 5.38 años ≈ 5 años y 4.6 meses." },
+                      { term: "Analítica / Ref. doc", desc: "Valor exacto obtenido despejando la fórmula, para comprobar que Newton-Raphson llegó bien." },
+                      { term: "Iteración (j)", desc: "Número de intento del método." },
+                      { term: "xⱼ", desc: "Aproximación del año en ese intento." },
+                      { term: "f(xⱼ)", desc: "Qué tan lejos está la curva del umbral en ese año. Cuando vale ≈ 0, se encontró la respuesta." },
+                      { term: "f′(xⱼ)", desc: "Pendiente de la curva; el método la usa para decidir cuánto moverse." },
+                      { term: "Error", desc: "Cuánto cambió la aproximación respecto al intento anterior; cuando es muy pequeño, el método se detiene." }
+                    ]}
+                  />
+
                   <div className="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-50 p-4 rounded-2xl border border-slate-200">
                     <div>
                       <label className="text-xs font-bold text-slate-700 flex justify-between">
@@ -2465,6 +2769,20 @@ export default function App() {
                   Reuniendo bajo una hipótesis didáctica común un paquete con E<sub>nom</sub> = 147 kWh, SOH = 80%, SOC = 90% y reserva S<sub>min</sub> = 20%, frente al servicio sintético integrado por Simpson (33.75 kWh):
                 </p>
 
+                <DataGuide
+                  dark
+                  intro="Une los resultados anteriores: ¿alcanza la batería para el recorrido del ejemplo sin tocar su reserva?"
+                  items={[
+                    { term: "Enom = 147 kWh", desc: "Energía que guarda la batería nueva, según la ficha del trolebús." },
+                    { term: "SOH = 80 %", desc: "La batería conserva 80 % de su capacidad original." },
+                    { term: "SOC = 90 %", desc: "Nivel de carga actual, como el porcentaje de batería de un celular." },
+                    { term: "Reserva Smin = 20 %", desc: "Carga que no se debe usar para proteger la batería y tener margen de seguridad." },
+                    { term: "Energía utilizable inicial (82.32 kWh)", desc: "Lo que realmente se puede usar: 147 × 0.80 × (0.90 − 0.20)." },
+                    { term: "Consumo del servicio (33.75 kWh)", desc: "Energía gastada en la hora del ejemplo, calculada con Simpson." },
+                    { term: "Remanente utilizable (48.57 kWh)", desc: "Lo que queda después del recorrido sin tocar la reserva: 82.32 − 33.75." }
+                  ]}
+                />
+
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 pt-2">
                   <div className="p-4 rounded-xl bg-slate-800 border border-slate-700">
                     <span className="text-xs text-slate-400 block">1. Energía Utilizable Inicial</span>
@@ -2506,6 +2824,20 @@ export default function App() {
                     { sym: 'SOH, SOC', desc: 'Estado de salud (%) y estado de carga actual (%).' },
                     { sym: 'SOC_{min}', desc: 'Reserva mínima protegida definida por operador/fabricante (%).' },
                     { sym: 'e_{b}', desc: 'Consumo específico de batería en segmento autónomo (kWh/km).' }
+                  ]}
+                />
+
+                <DataGuide
+                  intro="Mueve los deslizadores para ver cuánta energía útil tiene la batería y cuántos kilómetros podría recorrer sin catenaria."
+                  items={[
+                    { term: "Estado de Salud (SOH)", desc: "Capacidad que conserva la batería frente a la de nueva." },
+                    { term: "Estado de Carga (SOC)", desc: "Qué tan cargada está la batería en este momento." },
+                    { term: "Reserva Mínima (SOCmin)", desc: "Porcentaje que se deja sin usar por seguridad." },
+                    { term: "Consumo específico (eb)", desc: "kWh que gasta la batería por cada km sin catenaria. 1.2 kWh/km es un supuesto del reporte; la ficha dice 0.8, pero no está validado para tramos autónomos." },
+                    { term: "Energía Disponible (Edisp)", desc: "kWh que se pueden usar antes de llegar a la reserva." },
+                    { term: "Autonomía Estimada", desc: "Kilómetros que podría recorrer sin catenaria: Edisp ÷ eb." },
+                    { term: "Botones de escenarios", desc: "Cargan los 4 casos del Cuadro 9 del reporte." },
+                    { term: "Cuadro 9", desc: "Tabla de referencia con los resultados del reporte para comparar." }
                   ]}
                 />
 
@@ -2684,7 +3016,23 @@ export default function App() {
                   })}
                 </div>
 
-                {/* Desglose visual de masa */}
+                <div className="p-3.5 rounded-xl bg-sky-50 border border-sky-200 text-xs sm:text-sm text-sky-950">
+                  <strong>¿Son razonables estos escenarios?</strong> Según la estimación de la Sec. 4.2, en cada vuelta abordan en promedio ≈{Math.round(operacion.entradasV)} personas. Como a lo largo de 47 paradas unos suben y otros bajan, la ocupación simultánea suele ser menor que ese número, por lo que N = 20, 45 y 70 cubren un rango plausible (de baja ocupación a hora pico). Siguen siendo supuestos: no hay conteos de ocupación a bordo.
+                </div>
+
+                <DataGuide
+                  intro="Muestra cómo cambia el peso total del trolebús según cuántos pasajeros lleva. Ese peso es la m de la fórmula F = m · a: a más masa, más fuerza y energía para acelerar."
+                  items={[
+                    { term: "N (pasajeros)", desc: "Número de pasajeros a bordo en cada escenario: 20, 45 o 70." },
+                    { term: "m₀ = 12,900 kg", desc: "Peso del trolebús vacío, según su ficha técnica." },
+                    { term: "mp = 75 kg", desc: "Peso supuesto de cada pasajero." },
+                    { term: "mop = 75 kg", desc: "Peso supuesto del operador." },
+                    { term: "Masa total", desc: "m₀ + mop + N · mp. Por ejemplo, con 70 pasajeros: 12,900 + 75 + 70 × 75 = 18,225 kg." },
+                    { term: "% de capacidad nominal", desc: "Qué tan lleno va respecto a los 85 pasajeros que admite la unidad." },
+                    { term: "Barra de composición", desc: "Proporción del peso que corresponde al vehículo y a las personas." }
+                  ]}
+                />
+
                 <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
                   <div className="flex justify-between text-xs font-bold text-slate-700">
                     <span>Composición de Masa Total para N = {selectedPassengers} pasajeros:</span>
@@ -2713,7 +3061,7 @@ export default function App() {
                     <span>Rigor Metodológico (Cuadro 6: Diseño de Escenarios Propuesto, No Ejecutado)</span>
                   </div>
                   <p>
-                    En el estudio original <strong>no se calculan consumos energéticos distintos para N = 20, 45 o 70 pasajeros ni por temperatura</strong>, debido a que no existen perfiles medidos de velocidad v(t), aceleración a(t), pendiente θ(t) ni coeficientes calibrados (C<sub>rr</sub>, C<sub>d</sub>, η<sub>t</sub>, α<sub>h</sub>, α<sub>c</sub>). Inventar un porcentaje de aumento de consumo sin telemetría violaría la integridad científica del proyecto.
+                    En el estudio original <strong>no se calculan consumos energéticos distintos para N = 20, 45 o 70 pasajeros ni por temperatura</strong>, debido a que no existen perfiles medidos de velocidad v(t), aceleración a(t), pendiente θ(t) ni eficiencias calibradas (η<sub>t</sub>, η<sub>r</sub>, P<sub>aux</sub>). Inventar un porcentaje de aumento de consumo sin telemetría violaría la integridad científica del proyecto.
                   </p>
                 </div>
               </div>
@@ -3017,8 +3365,8 @@ export default function App() {
                     '1. Ausencia de telemetría real de batería (potencia, SOC y estado de catenaria).',
                     '2. Falta de registros sincronizados de voltaje y corriente en terminales.',
                     '3. Ausencia de mediciones repetidas de SOH de una unidad identificada.',
-                    '4. Falta de ocupación observada por parada y viaje (solo afluencia diaria de línea).',
-                    '5. Falta de perfiles de velocidad, aceleración y pendiente topográfica validada.',
+                    '4. Falta de ocupación observada por parada y viaje (solo afluencia diaria de toda la línea), y el número de unidades de la Línea 8 no está publicado: se estima en ≈6.',
+                    '5. Falta de perfiles medidos de velocidad y aceleración del recorrido.',
                     '6. Falta de temperatura interna del paquete de baterías (solo TempAmb regional).',
                     '7. Falta de historial de mantenimiento vinculado con cada paquete instalado.',
                     '8. Falta de calibración de parámetros físicos del modelo mecánico y auxiliar.'
@@ -3167,6 +3515,21 @@ export default function App() {
                     id: '[10]',
                     text: 'Secretaría del Medio Ambiente de la Ciudad de México, REDMET. Archivo 2026TMP.xls (contenido y cobertura no auditados en el procesamiento).',
                     url: null
+                  },
+                  {
+                    id: '[13]',
+                    text: 'Servicio de Transportes Eléctricos de la Ciudad de México. Ficha de la Línea 8: longitud de 11 km y horario de servicio (lunes a sábado 05:00–00:00 h; domingo 06:00–23:30 h). Consultado el 7 de diciembre de 2026.',
+                    url: 'https://www.ste.cdmx.gob.mx/linea-8'
+                  },
+                  {
+                    id: '[14]',
+                    text: 'Transit. Trolebús 8 de STE (Circuito Politécnico): salidas cada 8 minutos, 47 paradas y recorrido de ≈42 min (horario programado). Consultado el 7 de diciembre de 2026.',
+                    url: 'https://transitapp.com/es/region/mexico-city/ste/troleb%C3%BAs-8'
+                  },
+                  {
+                    id: '[15]',
+                    text: 'Moovit. Ruta L8 Trolebús (Terminal Zacatenco): línea circular de ≈43 min. Consultado el 7 de diciembre de 2026.',
+                    url: 'https://moovitapp.com/index/es-419/transporte_p%C3%BAblico-line-l8-Ciudad_de_Mexico-822-10388-21543224-0'
                   },
                   {
                     id: '[11–12]',

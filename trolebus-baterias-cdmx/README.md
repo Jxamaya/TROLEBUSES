@@ -7,7 +7,7 @@ Presentación interactiva del proyecto de **Métodos Numéricos**: aplicación i
 
 ## Contenido
 
-12 apartados navegables (también con las flechas ← →), modo exposición y notas para el expositor. El núcleo interactivo implementa:
+13 apartados navegables (incluye un análisis de alternativas: cambiar la química de la batería, hacer el trolebús híbrido, etc.) (también con las flechas ← →), modo exposición y notas para el expositor. El núcleo interactivo implementa:
 
 | Método | Uso en el proyecto | Resultado de referencia |
 |---|---|---|
