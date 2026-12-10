@@ -1489,12 +1489,12 @@ export default function App() {
                 <DataGuide
                   intro="Son las entradas registradas en toda la Línea 8 durante los 19 días hábiles del 3 al 27 de febrero de 2026. Es la suma de todas las unidades que dan servicio en la línea, no de un solo trolebús."
                   items={[
-                    { term: "Total reportado (165,641.965)", desc: "Suma de todas las entradas de los 19 días. Los decimales vienen así del archivo original del gobierno." },
+                    { term: "Total reportado (165,641.965)", desc: "Suma de todas las entradas de los 19 días. Los decimales vienen de la gratuidad, que en el archivo es un valor estimado, no un conteo." },
                     { term: "Total redondeado (165,642)", desc: "El mismo total sin decimales, para leerlo más fácil." },
                     { term: "Promedio por fecha (8,718)", desc: "Entradas promedio en un día hábil en toda la línea: 165,641.965 ÷ 19." },
                     { term: "Fechas analizadas (19 días)", desc: "Días de lunes a viernes del periodo; los fines de semana no vienen en el archivo." },
                     { term: "Prepago (barras verdes)", desc: "Entradas pagadas con tarjeta de movilidad integrada." },
-                    { term: "Gratuidad (barras azules)", desc: "Entradas sin costo (por ejemplo, adultos mayores o personas con discapacidad)." },
+                    { term: "Gratuidad estimada (barras azules)", desc: "Entradas sin costo (por ejemplo, adultos mayores o personas con discapacidad). No es un conteo: en 13 de los 19 días vale exactamente 2.9167 % del prepago, por eso tiene decimales. En la gráfica se muestra redondeada." },
                     { term: "Boleto", desc: "Pago en efectivo; en este periodo vale 0 en todos los días." }
                   ]}
                 />
@@ -1530,22 +1530,36 @@ export default function App() {
                       <XAxis dataKey="corta" tick={{ fontSize: 11 }} angle={-35} textAnchor="end" />
                       <YAxis tick={{ fontSize: 11 }} />
                       <Tooltip
-                        formatter={(value, name) => [Number(value).toLocaleString('es-MX', { maximumFractionDigits: 4 }), name]}
+                        formatter={(value, name, item) =>
+                          item?.dataKey === 'gratuidad'
+                            ? [`≈ ${Math.round(Number(value)).toLocaleString('es-MX')} (valor del archivo: ${Number(value).toFixed(2)})`, name]
+                            : [Number(value).toLocaleString('es-MX'), name]
+                        }
                         labelFormatter={(label, payload) => payload?.[0]?.payload?.fecha || label}
                         contentStyle={{ borderRadius: '12px', borderColor: '#cbd5e1' }}
                       />
                       <Legend verticalAlign="top" height={32} />
                       <Bar dataKey="prepago" name="Prepago" stackId="a" fill="#0f766e" radius={[0, 0, 0, 0]} />
-                      <Bar dataKey="gratuidad" name="Gratuidad" stackId="a" fill="#38bdf8" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="gratuidad" name="Gratuidad (estimada)" stackId="a" fill="#38bdf8" radius={[4, 4, 0, 0]} />
                     </BarChart>
                   </ResponsiveContainer>
+                </div>
+
+                {/* Nota sobre la gratuidad estimada */}
+                <div className="p-4 bg-sky-50 border border-sky-200 rounded-xl text-xs sm:text-sm text-sky-950 space-y-1">
+                  <p>
+                    <strong>¿Por qué la gratuidad tiene decimales?</strong> Las personas se cuentan en enteros, así que la gratuidad del archivo no es un conteo sino una <strong>estimación</strong>: en 13 de los 19 días es exactamente el 2.9167 % del prepago (y en los demás, entre 2.87 % y 2.92 %). Lo más probable es que, como quienes viajan gratis no validan tarjeta, su número se calcule como un porcentaje del prepago; el archivo no documenta el método. El prepago sí son enteros y representa ≈97 % de la afluencia, por lo que los resultados del proyecto no cambian.
+                  </p>
+                  <p>
+                    <strong>Posible error en la fuente:</strong> la gratuidad del 3 de febrero (287.3783216) es idéntica a la del 16 de febrero, aunque su prepago es distinto (9,934 frente a 9,853); el valor solo corresponde al prepago del día 16. Se conserva tal como viene en el archivo.
+                  </p>
                 </div>
 
                 {/* Aclaración obligatoria */}
                 <div className="p-4 bg-amber-50 border border-amber-300 rounded-xl text-xs sm:text-sm text-amber-950 flex items-start gap-2.5">
                   <AlertTriangle className="w-5 h-5 text-amber-600 shrink-0 mt-0.5" />
                   <div>
-                    <strong>Aclaración metodológica indispensable:</strong> La afluencia de Línea 8 es un indicador contextual de demanda agregada. <strong>No equivale</strong> al número de pasajeros de una unidad específica, a la ocupación simultánea del trolebús ni a pasajeros por viaje (los valores decimales provienen del reporte original). Por rigor científico, no se utiliza para calcular energía consumida por pasajero.
+                    <strong>Aclaración metodológica indispensable:</strong> La afluencia de Línea 8 es un indicador contextual de demanda agregada. <strong>No equivale</strong> al número de pasajeros de una unidad específica, a la ocupación simultánea del trolebús ni a pasajeros por viaje (los decimales provienen de la gratuidad estimada). Por rigor científico, no se utiliza para calcular energía consumida por pasajero.
                   </div>
                 </div>
               </div>
@@ -2132,7 +2146,7 @@ export default function App() {
                         <li>• <strong>Mediciones propias (Sec. 4.3):</strong> aceleración a bordo de la Línea 8 en dos recorridos del 10 de diciembre de 2026 (≈188,000 muestras), con paradas, velocidad y energía reconstruidas numéricamente.</li>
                         <li>• <strong>Operación publicada por el STE:</strong> circuito de 11 km; servicio de lunes a sábado de 05:00 a 00:00 h y domingo de 06:00 a 23:30 h.</li>
                         <li>• <strong>Listado institucional STE:</strong> Relación de 47 registros de parada/sentido de la Línea 8 (Circuito Politécnico Zacatenco).</li>
-                        <li>• <strong>Afluencia diaria Línea 8:</strong> 57 filas de lunes a viernes (3 al 27 de febrero de 2026) desglosadas en boleto, prepago y gratuidad.</li>
+                        <li>• <strong>Afluencia diaria Línea 8:</strong> 57 filas de lunes a viernes (3 al 27 de febrero de 2026) desglosadas en boleto, prepago (registros enteros) y gratuidad (estimada como ≈2.92 % del prepago).</li>
                         <li>• <strong>Climatología CONAGUA:</strong> Descriptivos de TempAmb, TempMax y TempMin de CEADF (16/19), GCNDF (15/19) y SJADF (15/19).</li>
                         <li>• <strong>Ficha técnica Yutong ZK5120C–2020:</strong> Dimensiones, masa en vacío (12.9 t), química LFP y capacidad nominal (147 kWh).</li>
                       </ul>
